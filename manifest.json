@@ -1,0 +1,18 @@
+{
+  "name": "UG-Finance",
+  "short_name": "UG-Finance",
+  "description": "Buku kas pribadi lokal dan ringan untuk manajemen 4 kantong serta target keuangan 2027.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F4EE",
+  "theme_color": "#0F6E4F",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

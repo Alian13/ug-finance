@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Logo UG-Finance">
+  <!-- Emerald badge ground -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0F6E4F"/>
+
+  <!-- Back fanned banknote (left tilt) -->
+  <g transform="rotate(-20 34 46)">
+    <rect x="17" y="13" width="26" height="38" rx="3" fill="#7CC5AB" stroke="#0B563D" stroke-width="1.5"/>
+  </g>
+
+  <!-- Middle fanned banknote (slight left tilt) -->
+  <g transform="rotate(-9 34 46)">
+    <rect x="19" y="12" width="26" height="38" rx="3" fill="#CBE7DC" stroke="#0B563D" stroke-width="1.5"/>
+  </g>
+
+  <!-- Front main banknote (upright, warm paper) -->
+  <rect x="21" y="11" width="28" height="40" rx="3.5" fill="#FFFDF9" stroke="#0B563D" stroke-width="1.5"/>
+  <rect x="24" y="14" width="22" height="34" rx="2" fill="none" stroke="#C9BFA9" stroke-width="1"/>
+
+  <!-- Bold serif letter U on front banknote -->
+  <text
+    x="35"
+    y="39"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="23"
+    font-weight="700"
+    fill="#0F6E4F"
+  >U</text>
+</svg>

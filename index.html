@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0F6E4F">
+  <meta name="description" content="UG-Finance: Buku kas pribadi lokal dan offline-first untuk mengelola kantong keuangan, target, dan investasi.">
+  <title>UG-Finance: Buku Kas Pribadi</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="apple-touch-icon" href="./logo.svg">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Floating Overlay Notifications (Slide Down / Slide Up, zero layout shift) -->
+  <div class="toast-stack" aria-live="polite" aria-atomic="true">
+    <div class="toast-card is-loading" id="loading-banner" role="status">
+      <span>Memuat buku kas lokal...</span>
+    </div>
+    <div class="toast-card is-error" id="error-banner" role="alert" aria-hidden="true">
+      <span id="error-banner-text"></span>
+      <button type="button" class="toast-close-btn" id="error-banner-close" aria-label="Tutup peringatan">Tutup</button>
+    </div>
+    <div class="toast-card is-success" id="toast-banner" role="status" aria-hidden="true">
+      <span id="toast-banner-text"></span>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-top">
+        <div class="brand-block">
+          <img src="./logo.svg" alt="UG-Finance" width="36" height="36" class="brand-logo">
+        </div>
+        <button type="button" class="icon-btn sidebar-collapse-btn" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar" aria-label="Perkecil atau perbesar bilah samping">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu halaman">
+        <span class="nav-group-label">Menu Utama</span>
+        <button type="button" class="nav-item is-active" data-view="ringkasan" aria-current="page">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="8" height="7" rx="1.5"></rect>
+            <rect x="13" y="14" width="8" height="7" rx="1.5"></rect>
+          </svg>
+          <span class="nav-label">Ringkasan</span>
+        </button>
+        <button type="button" class="nav-item" data-view="catat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <span class="nav-label">Catat</span>
+        </button>
+        <button type="button" class="nav-item" data-view="riwayat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="14" y2="17"></line>
+          </svg>
+          <span class="nav-label">Riwayat</span>
+        </button>
+
+        <span class="nav-group-label">Evaluasi &amp; Data</span>
+        <button type="button" class="nav-item" data-view="rekap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 19h16"></path>
+            <rect x="6" y="11" width="3" height="8"></rect>
+            <rect x="11" y="7" width="3" height="12"></rect>
+            <rect x="16" y="4" width="3" height="15"></rect>
+          </svg>
+          <span class="nav-label">Rekap &amp; Atur</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-status" id="sync-status-desktop" role="status" aria-live="polite" title="Status sinkronisasi lokal">
+          <span class="status-dot" id="sync-dot-desktop" role="img" aria-label="Mode Offline"></span>
+        </div>
+        <button type="button" class="theme-toggle-btn" id="theme-toggle-desktop" aria-label="Ganti mode terang atau gelap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <span class="theme-label">Mode Gelap</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="content-column">
+      <!-- Compact Mobile / Tablet Top Header -->
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img src="./logo.svg" alt="UG-Finance" width="34" height="34" class="brand-logo">
+        </div>
+
+        <!-- Tablet inline nav (640px - 1023px) -->
+        <nav class="tablet-nav" aria-label="Navigasi tablet">
+          <button type="button" class="tablet-nav-item is-active" data-view="ringkasan" aria-current="page">Ringkasan</button>
+          <button type="button" class="tablet-nav-item" data-view="catat">Catat</button>
+          <button type="button" class="tablet-nav-item" data-view="riwayat">Riwayat</button>
+          <button type="button" class="tablet-nav-item" data-view="rekap">Rekap</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="status-dot" id="sync-dot-mobile" role="status" aria-live="polite" aria-label="Mode Offline" title="Mode Offline"></span>
+          <button type="button" class="icon-btn" id="theme-toggle-mobile" aria-label="Ganti mode terang atau gelap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content" id="main-content" tabindex="-1">
+        <!-- ===============================================================
+             VIEW 1: RINGKASAN
+        ================================================================ -->
+        <section class="view is-active" id="view-ringkasan" aria-labelledby="heading-ringkasan">
+          <div class="page-head">
+            <div>
+              <h1 id="heading-ringkasan">Buku Kas</h1>
+              <p class="page-sub" id="ringkasan-period-label">Posisi kas dan tangga target per hari ini.</p>
+            </div>
+            <button type="button" class="btn-primary" id="quick-catat-btn">Catat Transaksi</button>
+          </div>
+
+          <div class="hero-ledger">
+            <div class="hero-primary">
+              <span class="ledger-kicker">Total Aset Aktif (Likuid + RDPU)</span>
+              <div class="hero-amount tabular" id="hero-total-aset">Rp0</div>
+            </div>
+            <div class="hero-secondary-grid">
+              <div class="hero-stat">
+                <span class="stat-label">Saldo Operasional</span>
+                <strong class="stat-value tabular" id="hero-operasional">Rp0</strong>
+                <span class="stat-hint" id="hero-operasional-hint">Saldo harian siap pakai</span>
+              </div>
+              <div class="hero-stat">
+                <span class="stat-label">Dana Darurat Terkumpul</span>
+                <strong class="stat-value tabular" id="hero-darurat">Rp0</strong>
+                <span class="stat-hint" id="hero-darurat-hint">Target dana darurat</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="alert-box hidden" id="darurat-breach-alert" role="alert">
+            <strong>Peringatan Kebocoran Dana Darurat:</strong>
+            <span id="darurat-breach-text"></span>
+          </div>
+
+          <div class="overview-split">
+            <section class="panel" aria-labelledby="heading-kantong">
+              <div class="panel-head">
+                <h2 id="heading-kantong">Posisi 4 Kantong</h2>
+                <span class="panel-note">Saldo awal + mutasi tercatat</span>
+              </div>
+              <ul class="ledger-list" id="pockets-list"></ul>
+            </section>
+
+            <section class="panel" aria-labelledby="heading-tangga">
+              <div class="panel-head">
+                <h2 id="heading-tangga">Tangga Keuangan</h2>
+                <span class="panel-note">Berurutan agar fondasi kokoh</span>
+              </div>
+              <div class="ladder-list" id="ladder-list"></div>
+            </section>
+          </div>
+
+          <section class="panel" aria-labelledby="heading-bulan-ini">
+            <div class="panel-head">
+              <h2 id="heading-bulan-ini">Ringkasan Bulan Ini</h2>
+              <button type="button" class="text-link-btn" id="goto-rekap-btn">Lihat Rekap Tahunan</button>
+            </div>
+            <div class="month-pulse-grid" id="month-pulse-grid"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="heading-terakhir">
+            <div class="panel-head">
+              <h2 id="heading-terakhir">Transaksi Terakhir</h2>
+              <button type="button" class="text-link-btn" id="goto-riwayat-btn">Semua Riwayat</button>
+            </div>
+            <div id="recent-transactions-container"></div>
+          </section>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 2: CATAT TRANSAKSI
+        ================================================================ -->
+        <section class="view" id="view-catat" aria-labelledby="heading-catat">
+          <div class="page-head">
+            <div>
+              <h1 id="heading-catat">Catat Transaksi</h1>
+              <p class="page-sub" id="catat-mode-sub">Isi cepat kurang dari 10 detik. Saldo langsung terhitung otomatis.</p>
+            </div>
+            <button type="button" class="btn-secondary hidden" id="cancel-edit-btn">Batal Edit</button>
+          </div>
+
+          <form class="entry-form" id="tx-form" novalidate>
+            <input type="hidden" id="tx-edit-id" value="">
+
+            <fieldset class="type-fieldset">
+              <legend class="field-label">Jenis Transaksi</legend>
+              <div class="segmented-control" role="radiogroup" aria-label="Jenis transaksi">
+                <label class="seg-option">
+                  <input type="radio" name="txType" value="pengeluaran" checked>
+                  <span>Pengeluaran</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="txType" value="pemasukan">
+                  <span>Pemasukan</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="txType" value="sisihkan">
+                  <span>Sisihkan</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="form-field">
+              <label for="tx-amount" class="field-label">Nominal (Rupiah)</label>
+              <div class="amount-input-wrap">
+                <span class="currency-prefix" aria-hidden="true">Rp</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="tx-amount"
+                  name="amount"
+                  placeholder="0"
+                  autocomplete="off"
+                  required
+                  aria-describedby="tx-amount-error"
+                >
+              </div>
+              <p class="field-error hidden" id="tx-amount-error" role="alert"></p>
+              <div class="quick-chips" aria-label="Tambah cepat nominal">
+                <button type="button" class="chip-btn" data-add-amount="10000">+10 rb</button>
+                <button type="button" class="chip-btn" data-add-amount="20000">+20 rb</button>
+                <button type="button" class="chip-btn" data-add-amount="50000">+50 rb</button>
+                <button type="button" class="chip-btn" data-add-amount="100000">+100 rb</button>
+                <button type="button" class="chip-btn chip-reset" data-add-amount="0">Reset</button>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="tx-date" class="field-label">Tanggal</label>
+                <input type="date" id="tx-date" name="date" required aria-describedby="tx-date-error">
+                <p class="field-error hidden" id="tx-date-error" role="alert"></p>
+              </div>
+
+              <div class="form-field">
+                <label for="tx-title" class="field-label">Keterangan</label>
+                <input
+                  type="text"
+                  id="tx-title"
+                  name="title"
+                  placeholder="Contoh: Makan siang, Bensin, Sangu"
+                  required
+                  maxlength="80"
+                  aria-describedby="tx-title-error"
+                >
+                <p class="field-error hidden" id="tx-title-error" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label for="tx-category" class="field-label" id="tx-category-label">Kategori</label>
+                <select id="tx-category" name="category" required></select>
+              </div>
+
+              <div class="form-field">
+                <label for="tx-account" class="field-label" id="tx-account-label">Sumber Dana</label>
+                <select id="tx-account" name="account" required></select>
+              </div>
+            </div>
+
+            <div class="form-field" id="tx-needwant-wrap">
+              <label for="tx-needwant" class="field-label">Tipe Pengeluaran</label>
+              <select id="tx-needwant" name="needWant">
+                <option value="Wajib (Needs)">Wajib (Needs)</option>
+                <option value="Gaya Hidup (Wants)">Gaya Hidup (Wants)</option>
+                <option value="Darurat Nyata">Darurat Nyata</option>
+              </select>
+            </div>
+
+            <div class="alert-box hidden" id="form-darurat-warning" role="alert">
+              <strong>Tahan sebentar:</strong> Kamu memilih <strong>Dana Darurat</strong> sebagai sumber pengeluaran. Pastikan ini benar-benar kondisi darurat nyata (bukan jajan atau gaya hidup).
+            </div>
+
+            <div class="hint-box hidden" id="form-pyf-hint" role="note">
+              <strong>Pengingat Pay Yourself First:</strong> Setelah mencatat pemasukan ini, langsung sisihkan porsinya di tab <strong>Sisihkan</strong> sebelum dipakai konsumsi.
+            </div>
+
+            <div class="form-field">
+              <label for="tx-note" class="field-label">Catatan Tambahan (Opsional)</label>
+              <input type="text" id="tx-note" name="note" placeholder="Detail singkat bila perlu" maxlength="140">
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary btn-full" id="tx-submit-btn">Simpan Transaksi</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 3: RIWAYAT TRANSAKSI
+        ================================================================ -->
+        <section class="view" id="view-riwayat" aria-labelledby="heading-riwayat">
+          <div class="page-head">
+            <div>
+              <h1 id="heading-riwayat">Riwayat Transaksi</h1>
+              <p class="page-sub" id="riwayat-count-label">0 transaksi tercatat.</p>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="form-field filter-search">
+              <label for="filter-q" class="field-label">Cari Keterangan / Kategori</label>
+              <input type="search" id="filter-q" placeholder="Ketik kata kunci...">
+            </div>
+            <div class="form-field">
+              <label for="filter-month" class="field-label">Bulan</label>
+              <select id="filter-month"></select>
+            </div>
+            <div class="form-field">
+              <label for="filter-type" class="field-label">Jenis</label>
+              <select id="filter-type">
+                <option value="all">Semua Jenis</option>
+                <option value="pengeluaran">Pengeluaran</option>
+                <option value="pemasukan">Pemasukan</option>
+                <option value="sisihkan">Sisihkan</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="history-list-container"></div>
+        </section>
+
+        <!-- ===============================================================
+             VIEW 4: REKAP & PENGATURAN
+        ================================================================ -->
+        <section class="view" id="view-rekap" aria-labelledby="heading-rekap">
+          <div class="page-head">
+            <div>
+              <h1 id="heading-rekap">Rekap &amp; Pengaturan</h1>
+              <p class="page-sub">Evaluasi bulanan, kelola kantong &amp; kategori dinamis, saldo awal, serta ekspor data.</p>
+            </div>
+            <div class="year-picker-wrap">
+              <label for="rekap-year-select" class="field-label">Tahun Rekap</label>
+              <select id="rekap-year-select"></select>
+            </div>
+          </div>
+
+          <section class="panel" aria-labelledby="heading-rekap-bulan">
+            <div class="panel-head">
+              <h2 id="heading-rekap-bulan">Rekap Bulanan</h2>
+              <span class="panel-note">Geser kanan pada layar kecil</span>
+            </div>
+            <div class="table-scroll" tabindex="0" aria-label="Tabel rekap bulanan">
+              <table class="ledger-table" id="monthly-recap-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Bulan</th>
+                    <th scope="col" class="num">Pemasukan</th>
+                    <th scope="col" class="num">Disisihkan</th>
+                    <th scope="col" class="num">Pengeluaran</th>
+                    <th scope="col" class="num">Dari Darurat</th>
+                    <th scope="col" class="num">% Saving</th>
+                    <th scope="col" class="num">% Gaya Hidup</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="monthly-recap-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="heading-backup">
+            <div class="panel-head">
+              <h2 id="heading-backup">Ekspor &amp; Cadangan Data</h2>
+              <span class="panel-note">100% lokal di perangkatmu</span>
+            </div>
+            <p class="panel-desc">Ekspor ke CSV untuk dibuka di Excel atau Google Sheets, atau simpan salinan JSON agar data tetap aman saat pindah HP.</p>
+            <div class="backup-actions">
+              <button type="button" class="btn-primary" id="export-csv-btn">Ekspor CSV (Excel)</button>
+              <button type="button" class="btn-secondary" id="export-json-btn">Unduh Backup JSON</button>
+              <label for="import-json-input" class="btn-secondary file-label-btn" tabindex="0" role="button">Pulihkan dari JSON</label>
+              <input type="file" id="import-json-input" accept="application/json,.json" class="sr-only">
+            </div>
+          </section>
+
+          <!-- Dynamic Manager: Target, Investasi, Kategori & Akun -->
+          <section class="panel" aria-labelledby="heading-custom-pockets">
+            <div class="panel-head">
+              <h2 id="heading-custom-pockets">Kelola Kantong, Kategori &amp; Akun</h2>
+              <span class="panel-note">Semua daftar dinamis, tanpa hardcode</span>
+            </div>
+
+            <div class="pocket-manager-grid">
+              <div class="pocket-manager-col">
+                <h3>Tabungan Target</h3>
+                <ul class="custom-pocket-list" id="target-pocket-list"></ul>
+                <form id="add-target-form" class="inline-add-form" novalidate>
+                  <div class="form-field">
+                    <label for="new-target-name" class="field-label">Nama Target Baru</label>
+                    <input type="text" id="new-target-name" placeholder="Contoh: Wisuda, Laptop, Liburan" maxlength="40" required>
+                  </div>
+                  <div class="form-field">
+                    <label for="new-target-goal" class="field-label">Target Nominal (Rp)</label>
+                    <input type="number" id="new-target-goal" min="0" step="10000" placeholder="1000000">
+                  </div>
+                  <button type="submit" class="btn-secondary btn-full">Tambah Target</button>
+                </form>
+              </div>
+
+              <div class="pocket-manager-col">
+                <h3>Kantong Investasi</h3>
+                <ul class="custom-pocket-list" id="invest-pocket-list"></ul>
+                <form id="add-invest-form" class="inline-add-form" novalidate>
+                  <div class="form-field">
+                    <label for="new-invest-name" class="field-label">Nama Kantong Investasi</label>
+                    <input type="text" id="new-invest-name" placeholder="Contoh: SBN Ritel, Emas, Saham IDX" maxlength="40" required>
+                  </div>
+                  <div class="form-field">
+                    <label for="new-invest-init" class="field-label">Saldo Awal (Rp, Opsional)</label>
+                    <input type="number" id="new-invest-init" min="0" step="1000" placeholder="0">
+                  </div>
+                  <button type="submit" class="btn-secondary btn-full">Tambah Investasi</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="sub-divider"></div>
+
+            <div class="pocket-manager-grid">
+              <div class="pocket-manager-col">
+                <h3>Kategori Pengeluaran &amp; Pemasukan</h3>
+                <div class="tag-list" id="expense-cat-tags"></div>
+                <form id="add-cat-form" class="inline-add-form" novalidate>
+                  <div class="form-grid-2">
+                    <div class="form-field">
+                      <label for="new-cat-kind" class="field-label">Jenis</label>
+                      <select id="new-cat-kind">
+                        <option value="pengeluaran">Pengeluaran (Wajib)</option>
+                        <option value="pengeluaran-wants">Pengeluaran (Gaya Hidup)</option>
+                        <option value="pemasukan">Pemasukan</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label for="new-cat-name" class="field-label">Nama Kategori Baru</label>
+                      <input type="text" id="new-cat-name" placeholder="Contoh: Gaji, Kos, Parkir" maxlength="32" required>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-secondary btn-full">Tambah Kategori</button>
+                </form>
+              </div>
+
+              <div class="pocket-manager-col">
+                <h3>Akun Pembayaran Operasional</h3>
+                <div class="tag-list" id="account-tags"></div>
+                <form id="add-acc-form" class="inline-add-form" novalidate>
+                  <div class="form-field">
+                    <label for="new-acc-name" class="field-label">Nama Akun / Dompet Baru</label>
+                    <input type="text" id="new-acc-name" placeholder="Contoh: BCA, SeaBank, ShopeePay" maxlength="32" required>
+                  </div>
+                  <button type="submit" class="btn-secondary btn-full">Tambah Akun</button>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- Initial Balances & Targets Settings Form -->
+          <section class="panel" aria-labelledby="heading-settings">
+            <div class="panel-head">
+              <h2 id="heading-settings">Saldo Awal, Nama Lapis Darurat &amp; Batas Aman</h2>
+              <span class="panel-note">Ubah kapan saja sesuai kondisi nyatamu</span>
+            </div>
+            <form id="settings-form" class="settings-form" novalidate>
+              <div class="form-grid-2">
+                <div class="form-field">
+                  <label for="set-lapis1-name" class="field-label">Nama Dana Darurat Lapis 1</label>
+                  <input type="text" id="set-lapis1-name" maxlength="36" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-jago" class="field-label">Saldo Awal Darurat Lapis 1 (Rp)</label>
+                  <input type="number" id="set-jago" min="0" step="1" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-lapis2-name" class="field-label">Nama Dana Darurat Lapis 2</label>
+                  <input type="text" id="set-lapis2-name" maxlength="36" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-rdpu" class="field-label">Saldo Awal Darurat Lapis 2 (Rp)</label>
+                  <input type="number" id="set-rdpu" min="0" step="1" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-gopay" class="field-label">Operasional Awal: Non-Tunai (Rp)</label>
+                  <input type="number" id="set-gopay" min="0" step="1" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-cash" class="field-label">Operasional Awal: Cash Dompet (Rp)</label>
+                  <input type="number" id="set-cash" min="0" step="1" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-goal-darurat" class="field-label">Target Tangga 1: Dana Darurat (Rp)</label>
+                  <input type="number" id="set-goal-darurat" min="0" step="10000" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-lapis1-pct" class="field-label">Porsi Lapis 1 dari Target Darurat (%)</label>
+                  <input type="number" id="set-lapis1-pct" min="0" max="100" step="5" required>
+                </div>
+                <div class="form-field">
+                  <label for="set-limit-ops" class="field-label">Limit Operasional Sehat / Bulan (Rp)</label>
+                  <input type="number" id="set-limit-ops" min="0" step="10000" required>
+                </div>
+              </div>
+              <div class="settings-actions">
+                <button type="submit" class="btn-primary">Simpan Pengaturan</button>
+                <button type="button" class="btn-danger-outline" id="reset-all-btn">Reset Data Transaksi</button>
+              </div>
+            </form>
+          </section>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <p>UG-Finance: Aplikasi buku kas pribadi lokal. Semua data tersimpan di perangkatmu sendiri.</p>
+      </footer>
+    </div>
+
+    <!-- Mobile Fixed Bottom Navigation (< 640px) -->
+    <nav class="bottom-nav" aria-label="Navigasi bawah">
+      <button type="button" class="bottom-nav-item is-active" data-view="ringkasan" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="8" height="7" rx="1.5"></rect>
+          <rect x="13" y="14" width="8" height="7" rx="1.5"></rect>
+        </svg>
+        <span>Ringkasan</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="catat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <span>Catat</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="riwayat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="14" y2="17"></line>
+        </svg>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="bottom-nav-item" data-view="rekap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M4 19h16"></path>
+          <rect x="6" y="11" width="3" height="8"></rect>
+          <rect x="11" y="7" width="3" height="12"></rect>
+          <rect x="16" y="4" width="3" height="15"></rect>
+        </svg>
+        <span>Rekap</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Accessible Confirmation Modal (Escape closable) -->
+  <div class="modal-backdrop hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-desc">
+    <div class="modal-box">
+      <h2 id="confirm-modal-title">Konfirmasi</h2>
+      <p id="confirm-modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="confirm-cancel-btn">Batal</button>
+        <button type="button" class="btn-danger" id="confirm-ok-btn">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
